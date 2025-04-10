@@ -12,7 +12,7 @@ const __dirname = dirname(__filename)
 export default defineConfig(({ command, mode }) => {
   // Load env file based on mode in the current directory
   const env = loadEnv(mode, '.')
-  
+
   return {
     plugins: [react()],
     resolve: {
@@ -28,6 +28,9 @@ export default defineConfig(({ command, mode }) => {
           rewrite: (path) => path.replace(/^\/api/, '')
         }
       }
+    },
+    build: {
+      outDir: 'dist',  // Ensure the output directory is 'dist'
     }
   }
 })
