@@ -20,17 +20,17 @@ export default defineConfig(({ command, mode }) => {
         "@": resolve(__dirname, "src"),
       },
     },
+    build: {
+      outDir: 'dist',  // Ensure the output directory is 'dist'
+    },
     server: {
       proxy: {
         '/api': {
           target: env.VITE_BACKEND_URL,
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, '')
+          rewrite: (path) => path.replace(/^\/api/, ''),
         }
       }
     },
-    build: {
-      outDir: 'dist',  // Ensure the output directory is 'dist'
-    }
   }
 })
