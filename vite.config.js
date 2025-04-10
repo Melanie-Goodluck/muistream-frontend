@@ -28,10 +28,10 @@ export default defineConfig(({ command, mode }) => {
         '/api': {
           target: env.VITE_BACKEND_URL,
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, ''),
+          rewrite: (path) => path, // Do not modify the path if the backend expects '/api'
         }
       }
-    },
+    }    
   }
 })
 
