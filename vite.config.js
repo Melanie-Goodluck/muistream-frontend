@@ -10,7 +10,6 @@ const __dirname = dirname(__filename)
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => {
-  // Load env file based on mode in the current directory
   const env = loadEnv(mode, '.')
 
   return {
@@ -21,7 +20,8 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     build: {
-      outDir: 'build',  // Ensure the output directory is 'dist'
+      outDir: 'build',  // Output directory is 'build'
+      base: '/',        // Ensures the app's base path is relative to root
     },
     server: {
       proxy: {
@@ -34,3 +34,4 @@ export default defineConfig(({ command, mode }) => {
     },
   }
 })
+
