@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://movie-stream-api-unms.onrender.com/:path*" }
+    { "source": "/api/:path*", "destination": "https://movie-stream-api-unms.onrender.com/api/:path*" }
   ]
 }
