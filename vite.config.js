@@ -21,7 +21,7 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     build: {
-      outDir: 'dist',  // Ensure the output directory is 'dist'
+      outDir: 'build',  // Ensure the output directory is 'dist'
     },
     server: {
       proxy: {
