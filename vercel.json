@@ -1,5 +1,11 @@
 {
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://movie-stream-api-unms.onrender.com/api/:path*" }
+  ],
+  "routes": [
+    { "src": "/verify-payment", "dest": "/" },
+    { "src": "/payment/success", "dest": "/" },
+    { "src": "/payment/(.*)$", "dest": "/" },
+    { "src": "/(.*)", "dest": "/" }
   ]
 }

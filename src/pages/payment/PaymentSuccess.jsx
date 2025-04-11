@@ -1,13 +1,14 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 
 
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle } from 'lucide-react';
 
 const PaymentSuccess = () => {
   const navigate = useNavigate();
-  const location = useLocation();
+  // const location = useLocation();
   const [countdown, setCountdown] = useState(5); 
 
   useEffect(() => {
