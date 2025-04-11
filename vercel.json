@@ -1,5 +1,9 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://movie-stream-api-unms.onrender.com/api/:path*" }
+    { "source": "/api/:path*", "destination": "https://movie-stream-api-unms.onrender.com/api/:path*" },
+    { "source": "/verify-payment", "destination": "/" },
+    { "source": "/payment/success", "destination": "/" },
+    { "source": "/payment/:path*", "destination": "/" },
+    { "source": "/(.*)", "destination": "/" }
   ]
 }
