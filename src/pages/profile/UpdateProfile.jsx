@@ -557,7 +557,7 @@ const UpdateProfile = () => {
               </div>
               {user?.isAdmin && (
                 <div className="mt-4">
-                  <Button onClick={() => navigate("/admin")}>
+                  <Button onClick={() => navigate("/admin-panel")}>
                     Go to Admin Panel
                   </Button>
                 </div>
