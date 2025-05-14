@@ -20,7 +20,7 @@ const SignUpPage = () => {
   return (
     <div className="min-h-screen w-full hero-bg">
       <header className="max-w-6xl mx-auto flex items-center justify-between p-4">
-        <Link to={"/"}>
+        <Link to={"/login"}>
           <img src="/ms.svg" alt="logo" className="w-36 sm:w-52" />
         </Link>
       </header>
