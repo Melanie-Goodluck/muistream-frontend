@@ -35,6 +35,7 @@ function App() {
     '/login',
     '/signup',
     '/admin-panel',
+    '/profile',
   ];
 
   // Also hide on admin page wildcards like /admin/*
