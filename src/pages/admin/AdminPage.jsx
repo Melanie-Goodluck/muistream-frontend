@@ -8,7 +8,6 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
-  Pencil,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -41,12 +40,7 @@ const AdminPage = () => {
   const [activeTab, setActiveTab] = useState("movies");
   const [formErrors, setFormErrors] = useState({});
   const [isUploading, setIsUploading] = useState(false);
-
-  // Add these near your other state variables
-  const [editingMovie, setEditingMovie] = useState(null);
-  const [editingTvShow, setEditingTvShow] = useState(null);
-  const [isEditingMovie, setIsEditingMovie] = useState(false);
-  const [isEditingTvShow, setIsEditingTvShow] = useState(false);
+  const [showForm, setShowForm] = useState(true);
 
   // Pagination states
   const [currentMoviePage, setCurrentMoviePage] = useState(1);
@@ -260,151 +254,45 @@ const AdminPage = () => {
     }
   };
 
-  // Add these functions after your other handlers
-const handleEditMovie = (movie) => {
-  // Convert movie data to form format
-  setMovieForm({
-    title: movie.title,
-    overview: movie.overview,
-    releaseDate: movie.releaseDate.split('T')[0], // Format date
-    runtime: movie.runtime,
-    genres: movie.genres.join(', '),
-    cast: movie.cast && movie.cast.length > 0 ? movie.cast : [{ name: "", role: "Actor", character: "", profilePath: "" }],
-    isAction: movie.isAction || false,
-    isComedy: movie.isComedy || false,
-    isDrama: movie.isDrama || false,
-    isHorror: movie.isHorror || false,
-    rating: movie.rating,
-    trailer: movie.trailer || "",
-    rentPrice: movie.rentPrice || "0.00",
-    posterFile: null,
-    backdropFile: null,
-    trailerFile: null,
-  });
-  setEditingMovie(movie);
-  setIsEditingMovie(true);
-};
-
-const handleEditTvShow = (show) => {
-  // Convert TV show data to form format
-  setTvShowForm({
-    title: show.title,
-    overview: show.overview,
-    firstAirDate: show.firstAirDate.split('T')[0], // Format date
-    lastAirDate: show.lastAirDate ? show.lastAirDate.split('T')[0] : "",
-    numberOfSeasons: show.numberOfSeasons,
-    numberOfEpisodes: show.numberOfEpisodes,
-    genres: show.genres.join(', '),
-    cast: show.cast && show.cast.length > 0 ? show.cast : [{ name: "", role: "Actor", character: "", profilePath: "" }],
-    isAction: show.isAction || false,
-    isComedy: show.isComedy || false,
-    isDrama: show.isDrama || false,
-    isHorror: show.isHorror || false,
-    rating: show.rating,
-    trailer: show.trailer || "",
-    rentPrice: show.rentPrice || "0.00",
-    posterFile: null,
-    backdropFile: null,
-    trailerFile: null,
-  });
-  setEditingTvShow(show);
-  setIsEditingTvShow(true);
-};
-
-// Add these functions
-const handleUpdateMovie = async (e) => {
-  e.preventDefault();
-  setIsUploading(true);
-  try {
-    // Only upload new files if provided
-    let posterUrl = editingMovie.posterPath;
-    let backdropUrl = editingMovie.backdropPath;
-    let trailerUrl = editingMovie.trailer;
-    
-    if (movieForm.posterFile) {
-      posterUrl = await uploadMedia(movieForm.posterFile, "image");
+  const handleEditClick = (item, type) => {
+    if (type === "tvshow") {
+      setTvShowForm({
+        title: item.title,
+        firstAirDate: item.firstAirDate,
+        lastAirDate: item.lastAirDate || "",
+        rating: item.rating,
+        genres: item.genres.join(", "), // Assuming genres are an array
+        numberOfSeasons: item.numberOfSeasons,
+        numberOfEpisodes: item.numberOfEpisodes,
+        rentPrice: item.rentPrice,
+        isAction: item.isAction,
+        isComedy: item.isComedy,
+        isDrama: item.isDrama,
+        isHorror: item.isHorror,
+        overview: item.overview,
+        cast: item.cast || [],
+        posterFile: item.posterFile || null,
+        backdropFile: item.backdropFile || null,
+        trailerFile: item.trailerFile || null,
+        id: item.id, // Save the id for updates
+      });
+      setShowForm(true); // Open form
+    } else if (type === "movie") {
+      setMovieForm({
+        title: item.title,
+        releaseDate: item.releaseDate,
+        rating: item.rating,
+        genres: item.genres.join(", "),
+        rentPrice: item.rentPrice,
+        overview: item.overview,
+        cast: item.cast || [],
+        posterFile: item.posterFile || null,
+        trailerFile: item.trailerFile || null,
+        id: item.id, // Save the id for updates
+      });
+      setShowForm(true); // Open form for movies
     }
-    if (movieForm.backdropFile) {
-      backdropUrl = await uploadMedia(movieForm.backdropFile, "image");
-    }
-    if (movieForm.trailerFile) {
-      trailerUrl = await uploadMedia(movieForm.trailerFile, "video");
-    }
-    
-    // Filter out empty cast members
-    const filteredCast = movieForm.cast.filter(member => member.name.trim() !== "");
-    
-    const response = await fetch(`/api/admin/movies/${editingMovie.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...movieForm,
-        posterPath: posterUrl,
-        backdropPath: backdropUrl,
-        trailer: trailerUrl,
-        genres: movieForm.genres.split(",").map((g) => g.trim()),
-        cast: filteredCast,
-      }),
-    });
-    
-    if (response.ok) {
-      setIsEditingMovie(false);
-      setEditingMovie(null);
-      fetchMovies();
-    }
-  } catch (error) {
-    console.error("Error updating movie:", error);
-  } finally {
-    setIsUploading(false);
-  }
-};
-
-const handleUpdateTvShow = async (e) => {
-  e.preventDefault();
-  setIsUploading(true);
-  try {
-    // Only upload new files if provided
-    let posterUrl = editingTvShow.posterPath;
-    let backdropUrl = editingTvShow.backdropPath;
-    let trailerUrl = editingTvShow.trailer;
-    
-    if (tvShowForm.posterFile) {
-      posterUrl = await uploadMedia(tvShowForm.posterFile, "image");
-    }
-    if (tvShowForm.backdropFile) {
-      backdropUrl = await uploadMedia(tvShowForm.backdropFile, "image");
-    }
-    if (tvShowForm.trailerFile) {
-      trailerUrl = await uploadMedia(tvShowForm.trailerFile, "video");
-    }
-    
-    // Filter out empty cast members
-    const filteredCast = tvShowForm.cast.filter(member => member.name.trim() !== "");
-    
-    const response = await fetch(`/api/admin/tvshows/${editingTvShow.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...tvShowForm,
-        posterPath: posterUrl,
-        backdropPath: backdropUrl,
-        trailer: trailerUrl,
-        genres: tvShowForm.genres.split(",").map((g) => g.trim()),
-        cast: filteredCast,
-      }),
-    });
-    
-    if (response.ok) {
-      setIsEditingTvShow(false);
-      setEditingTvShow(null);
-      fetchTvShows();
-    }
-  } catch (error) {
-    console.error("Error updating TV show:", error);
-  } finally {
-    setIsUploading(false);
-  }
-};
+  };
 
   const handleDelete = async (type, id) => {
     try {
@@ -1015,31 +903,6 @@ const handleUpdateTvShow = async (e) => {
                     </form>
                   </DialogContent>
                 </Dialog>
-
-                {/* Edit Movie Dialog */}
-<Dialog open={isEditingMovie} onOpenChange={setIsEditingMovie}>
-  <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-    <DialogHeader>
-      <DialogTitle>Edit Movie: {editingMovie?.title}</DialogTitle>
-    </DialogHeader>
-    <form onSubmit={handleUpdateMovie} className="space-y-4">
-      {/* This will be the same form as your Add Movie form, just with handleUpdateMovie instead */}
-      {/* Copy the form from the Add Movie dialog but change the submit button to "Update Movie" */}
-      {/* Make sure all input elements use movieForm state and setMovieForm */}
-      
-      <Button type="submit" className="w-full" disabled={isUploading}>
-        {isUploading ? (
-          <>
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            Updating...
-          </>
-        ) : (
-          "Update Movie"
-        )}
-      </Button>
-    </form>
-  </DialogContent>
-</Dialog>
               </div>
 
               {isLoadingMovies ? (
@@ -1056,13 +919,12 @@ const handleUpdateTvShow = async (e) => {
                         <TableHead>Rating</TableHead>
                         <TableHead>Rent Price</TableHead>
                         <TableHead>Actions</TableHead>
-                        <TableHead>Edit</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {currentMovies.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center py-8">
+                          <TableCell colSpan={5} className="text-center py-8">
                             No movies found
                           </TableCell>
                         </TableRow>
@@ -1085,18 +947,16 @@ const handleUpdateTvShow = async (e) => {
                               >
                                 <Trash2 className="w-4 h-4" />
                               </Button>
-                              </TableCell>
-
-                              <TableCell>
+                            </TableCell>
+                            <TableCell>
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => handleEditMovie(movie)}
-                                className="mr-2"
+                                onClick={() => handleEditClick(movie, "movie")}
                               >
-                                <Pencil className="w-4 h-4" />
+                                Edit
                               </Button>
-                              </TableCell>
+                            </TableCell>
                           </TableRow>
                         ))
                       )}
@@ -1536,31 +1396,6 @@ const handleUpdateTvShow = async (e) => {
                     </form>
                   </DialogContent>
                 </Dialog>
-
-                {/* Edit TV Show Dialog */}
-<Dialog open={isEditingTvShow} onOpenChange={setIsEditingTvShow}>
-  <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-    <DialogHeader>
-      <DialogTitle>Edit TV Show: {editingTvShow?.title}</DialogTitle>
-    </DialogHeader>
-    <form onSubmit={handleUpdateTvShow} className="space-y-4">
-      {/* This will be the same form as your Add TV Show form, just with handleUpdateTvShow instead */}
-      {/* Copy the form from the Add TV Show dialog but change the submit button to "Update TV Show" */}
-      {/* Make sure all input elements use tvShowForm state and setTvShowForm */}
-      
-      <Button type="submit" className="w-full" disabled={isUploading}>
-        {isUploading ? (
-          <>
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            Updating...
-          </>
-        ) : (
-          "Update TV Show"
-        )}
-      </Button>
-    </form>
-  </DialogContent>
-</Dialog>
               </div>
 
               {isLoadingTvShows ? (
@@ -1605,14 +1440,14 @@ const handleUpdateTvShow = async (e) => {
                               >
                                 <Trash2 className="w-4 h-4" />
                               </Button>
-
+                            </TableCell>
+                            <TableCell>
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => handleEditTvShow(show)}
-                                className="mr-2"
+                                onClick={() => handleEditClick(show, "tvshow")}
                               >
-                                <Pencil className="w-4 h-4" />
+                                Edit
                               </Button>
                             </TableCell>
                           </TableRow>
