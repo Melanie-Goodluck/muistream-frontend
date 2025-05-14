@@ -1,8 +1,8 @@
-import {  Route, Routes } from "react-router-dom"
+import { Route, Routes, useLocation } from "react-router-dom";
 import HomePage from "./pages/home/HomePage";
 import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
-import EmailVerificationPage from "./pages/EmailVerificationPage"; // Added this line
+import EmailVerificationPage from "./pages/EmailVerificationPage";
 import { Toaster } from 'react-hot-toast';
 import { useAuthStore } from "./store/authUser";
 import { useEffect } from "react";
@@ -16,11 +16,9 @@ import MediaShowcase from "./components/MediaShowcase";
 import Payment from "./pages/payment/Payment";
 import PaymentSuccess from "./pages/payment/PaymentSuccess";
 import PaymentVerification from "./pages/payment/PaymentVerification";
-// import Admin from "./pages/admin/Admin";
 import Footer from "./pages/home/Footer";
 import RentalDetails from "./pages/admin/RentalDetails";
 import UpdateProfile from "./pages/profile/UpdateProfile";
-// import MediaGrid from "./components/MediaType/MediaGrid";
 import MoviesGrid from "./components/MediaType/MoviesGrid";
 import MediaDetail from "./components/MediaType/MediaDetail";
 import TVShowsGrid from "./components/MediaType/TvShowsGrid";
@@ -30,12 +28,23 @@ import SearchWallpaper from "./components/SearchWallpaper";
 
 function App() {
   const { isCheckingAuth, authCheck } = useAuthStore();
+  const location = useLocation();
+
+  // Define routes where the footer should be hidden
+  const noFooterPaths = [
+    '/login',
+    '/signup',
+    '/admin-panel',
+  ];
+
+  // Also hide on admin page wildcards like /admin/*
+  const hideFooter = noFooterPaths.includes(location.pathname) || location.pathname.startsWith('/admin/');
 
   useEffect(() => {
     authCheck();
   }, [authCheck]);
 
-  if(isCheckingAuth) {
+  if (isCheckingAuth) {
     return (
       <div className="h-screen">
         <div className="flex justify-center items-center h-full bg-black">
@@ -48,169 +57,35 @@ function App() {
   return (
     <>
       <Routes>
+        {/* your routes remain unchanged */}
         <Route path="/" element={<HomePage />} />
-        <Route 
-          path="/login" 
-          element={
-            <PublicOnlyRoute>
-              <LoginPage />
-            </PublicOnlyRoute>
-          } 
-        />
-        <Route 
-          path="/signup" 
-          element={
-            <PublicOnlyRoute>
-              <SignUpPage />
-            </PublicOnlyRoute>
-          } 
-        />
-        {/* Email verification route */}
-        <Route 
-          path="/api/email/verify/:token" 
-          element={
-            <PublicOnlyRoute>
-              <EmailVerificationPage />
-            </PublicOnlyRoute>
-          } 
-        />
-        <Route 
-          path="/search" 
-          element={
-            <ProtectedRoute>
-              <SearchWallpaper>
-              <MediaSearch />
-              </SearchWallpaper>
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/history" 
-          element={
-            <ProtectedRoute>
-              <SearchHistory />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/profile" 
-          element={
-            <ProtectedRoute>
-              <UpdateProfile />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/watch/:id" 
-          element={
-            <ProtectedRoute>
-              <WatchPage />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/browse" 
-          element={
-            <ProtectedRoute>
-              <MediaShowcase />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/movies" 
-          element={
-            <ProtectedRoute>
-              <MoviesGrid />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/movies/:id" 
-          element={
-            <ProtectedRoute>
-              <MediaDetail />
-            </ProtectedRoute>
-          } 
-        />
-        
-        {/* TV Shows routes */}
-        <Route 
-          path="/tvshows" 
-          element={
-            <ProtectedRoute>
-              <TVShowsGrid />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/tvshows/:id" 
-          element={
-            <ProtectedRoute>
-              <MediaDetail />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/payment" 
-          element={
-            <ProtectedRoute>
-              <Payment />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/payment/success" 
-          element={
-            <ProtectedRoute>
-              <PaymentSuccess />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/verify-payment" 
-          element={
-            <ProtectedRoute>
-              <PaymentVerification />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/admin/*" 
-          element={
-            <AdminRoute>              
-              <AdminPage />
-            </AdminRoute>
-          } 
-        />
-        <Route 
-          path="/admin-panel" 
-          element={
-            <AdminRoute>              
-              <AdminPanel/>
-            </AdminRoute>
-          } 
-        />
-        <Route 
-          path="/admin-manage" 
-          element={
-            <AdminRoute>              
-              <AdminManagement/>
-            </AdminRoute>
-          } 
-        />
-        <Route 
-          path="/rental-details" 
-          element={
-            <AdminRoute>              
-              <RentalDetails/>
-            </AdminRoute>
-          } 
-        />
+        <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
+        <Route path="/signup" element={<PublicOnlyRoute><SignUpPage /></PublicOnlyRoute>} />
+        <Route path="/api/email/verify/:token" element={<PublicOnlyRoute><EmailVerificationPage /></PublicOnlyRoute>} />
+        <Route path="/search" element={<ProtectedRoute><SearchWallpaper><MediaSearch /></SearchWallpaper></ProtectedRoute>} />
+        <Route path="/history" element={<ProtectedRoute><SearchHistory /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><UpdateProfile /></ProtectedRoute>} />
+        <Route path="/watch/:id" element={<ProtectedRoute><WatchPage /></ProtectedRoute>} />
+        <Route path="/browse" element={<ProtectedRoute><MediaShowcase /></ProtectedRoute>} />
+        <Route path="/movies" element={<ProtectedRoute><MoviesGrid /></ProtectedRoute>} />
+        <Route path="/movies/:id" element={<ProtectedRoute><MediaDetail /></ProtectedRoute>} />
+        <Route path="/tvshows" element={<ProtectedRoute><TVShowsGrid /></ProtectedRoute>} />
+        <Route path="/tvshows/:id" element={<ProtectedRoute><MediaDetail /></ProtectedRoute>} />
+        <Route path="/payment" element={<ProtectedRoute><Payment /></ProtectedRoute>} />
+        <Route path="/payment/success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
+        <Route path="/verify-payment" element={<ProtectedRoute><PaymentVerification /></ProtectedRoute>} />
+        <Route path="/admin/*" element={<AdminRoute><AdminPage /></AdminRoute>} />
+        <Route path="/admin-panel" element={<AdminRoute><AdminPanel/></AdminRoute>} />
+        <Route path="/admin-manage" element={<AdminRoute><AdminManagement/></AdminRoute>} />
+        <Route path="/rental-details" element={<AdminRoute><RentalDetails/></AdminRoute>} />
       </Routes>
-      <Toaster/>
-      <Footer/>
+
+      <Toaster />
+
+      {/* Conditionally show footer */}
+      {!hideFooter && <Footer />}
     </>
-  )
+  );
 }
 
-export default App
+export default App;

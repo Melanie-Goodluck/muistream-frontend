@@ -74,7 +74,7 @@ const AdminPanel = () => {
             <div className="mb-4">
               <button
                 onClick={() => navigate('/')}
-                className="bg-black text-white px-2 py-2 rounded-md text-sm transition"
+                className="bg-black text-white px-3 py-2 rounded-md text-sm transition"
               >
                 Back
               </button>
