@@ -5,13 +5,14 @@ import AdminManagement from './AdminManagement';
 import { LayoutDashboard, Users, ChevronRight } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-// import RentalDetails from './RentalDetails';
 import AdminAllRentals from './AdminAllRentals';
 import AdminUserRentalStatus from './AdminUserRentalStatus';
+import { useNavigate } from 'react-router-dom';
 
 const AdminPanel = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const user = useAuthStore(state => state.user);
+  const navigate = useNavigate();
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, component: AdminPage },
@@ -68,19 +69,29 @@ const AdminPanel = () => {
 
         {/* Main Content */}
         <div className="flex-1 overflow-auto">
-          <div className="p-8">
+          <div className="p-4 sm:p-6 md:p-8">
+            {/* Back Button */}
+            <div className="mb-4">
+              <button
+                onClick={() => navigate('/')}
+                className="bg-blue-600 text-white px-4 py-2 rounded-md text-sm hover:bg-blue-700 transition"
+              >
+                Back to Homepage
+              </button>
+            </div>
+
             <Card className="p-6">
               <div className="mb-6">
                 <h1 className="text-2xl font-semibold text-gray-900">
                   {activeTab === 'dashboard' ? 'Dashboard' : 'User Management'}
                 </h1>
                 <p className="text-gray-500 mt-1">
-                  {activeTab === 'dashboard' 
+                  {activeTab === 'dashboard'
                     ? 'Manage your movies and content'
                     : 'Manage user accounts and permissions'}
                 </p>
               </div>
-              
+
               <div className="mt-6">
                 {menuItems.map(item => (
                   activeTab === item.id && <item.component key={item.id} />
