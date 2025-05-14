@@ -11,6 +11,7 @@ export const useAuthStore = create((set, get) => ({
     isLoggingIn: false,
     isAuthenticated: false,
     isLoading: true,
+    isResendingVerification: false,
     
     // Original functions
     signup: async (credentials) => {
@@ -23,9 +24,10 @@ export const useAuthStore = create((set, get) => ({
                 isAuthenticated: true,
                 isLoading: false
             });
-            toast.success("Account Created successfully");
+            // Change success message to indicate email verification
+            toast.success("Account created! Please check your email to verify your account.");
         } catch (error) {
-            toast.error(error.response.data.message || "Signup failed");
+            toast.error(error.response?.data?.message || "Signup failed");
             set({
                 isSigningUp: false, 
                 user: null,
@@ -53,7 +55,15 @@ export const useAuthStore = create((set, get) => ({
                 isAuthenticated: false,
                 isLoading: false
             });
-            toast.error(error.response.data.message || "Login failed");
+            
+            // Special handling for email verification errors
+            if (error.response?.data?.message?.includes("verify your email")) {
+                toast.error("Please verify your email before logging in");
+            } else {
+                toast.error(error.response?.data?.message || "Login failed");
+            }
+            
+            throw error; // Re-throw error for component-level handling
         }
     },
     
@@ -68,10 +78,10 @@ export const useAuthStore = create((set, get) => ({
                 isLoading: false
             });
             toast.success("Logged out successfully");
-            
+                
         } catch (error) {
             set({isLoggingOut: false});
-            toast.error(error.response.data.message || "Logout failed");
+            toast.error(error.response?.data?.message || "Logout failed");
         }
     },
     
@@ -92,6 +102,36 @@ export const useAuthStore = create((set, get) => ({
                 isAuthenticated: false,
                 isLoading: false
             });
+        }
+    },
+    
+    // Add resend verification email function
+    resendVerificationEmail: async (email) => {
+        set({isResendingVerification: true});
+        try {
+            await axios.post("/api/auth/resend-verification", { email });
+            set({isResendingVerification: false});
+            toast.success("Verification email sent! Please check your inbox.");
+            return true;
+        } catch (error) {
+            set({isResendingVerification: false});
+            toast.error(error.response?.data?.message || "Failed to resend verification email");
+            return false;
+        }
+    },
+    
+    // Add verify email function
+    verifyEmail: async (token) => {
+        set({isLoading: true});
+        try {
+            const response = await axios.get(`/api/auth/verify-email/${token}`);
+            set({isLoading: false});
+            toast.success("Email verified successfully! You can now log in.");
+            return response.data;
+        } catch (error) {
+            set({isLoading: false});
+            toast.error(error.response?.data?.message || "Email verification failed");
+            return { success: false, message: error.response?.data?.message };
         }
     },
     
