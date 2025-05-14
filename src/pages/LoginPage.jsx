@@ -7,16 +7,20 @@ const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [needsVerification, setNeedsVerification] = useState(false);
-  const { login, isLoggingIn, resendVerificationEmail, isResendingVerification } = useAuthStore();
+  const {
+    login,
+    isLoggingIn,
+    resendVerificationEmail,
+    isResendingVerification,
+  } = useAuthStore();
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setNeedsVerification(false);
-    
+
     try {
       await login({ email, password });
     } catch (error) {
-      // Check if the error is about email verification
       if (error.response?.data?.message?.includes("verify your email")) {
         setNeedsVerification(true);
       }
@@ -29,87 +33,83 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-gray-900">
-            Log In
-          </h2>
-        </div>
-        
-        {needsVerification && (
-          <div className="rounded-md bg-yellow-50 p-4">
-            <div className="flex">
-              <div className="ml-3">
-                <h3 className="text-sm font-medium text-yellow-800">
-                  Please verify your email before logging in
-                </h3>
-                <div className="mt-2">
-                  <button
-                    onClick={handleResendVerification}
-                    disabled={isResendingVerification}
-                    className="text-sm font-medium text-yellow-800 underline"
-                  >
-                    {isResendingVerification ? (
-                      <span className="flex items-center">
-                        <Loader className="animate-spin h-4 w-4 mr-2" />
-                        Sending...
-                      </span>
-                    ) : (
-                      "Resend verification email"
-                    )}
-                  </button>
+    <div className="min-h-screen w-full hero-bg">
+      <header className="max-w-6xl mx-auto flex items-center justify-between p-4">
+        <Link to={"/"}>
+          <img src="/ms.svg" alt="logo" className="w-36 sm:w-52" />
+        </Link>
+      </header>
+
+      <div className="flex justify-center items-center px-4 pb-6 pt-2 sm:pt-8 md:pt-12">
+        <div className="w-full max-w-md p-4 sm:p-6 md:p-8 space-y-4 bg-black/60 rounded-lg shadow-md">
+          <h2 className="text-center text-white text-xl sm:text-2xl font-bold">Log In</h2>
+
+          {needsVerification && (
+            <div className="rounded-md bg-yellow-50 p-4">
+              <div className="flex">
+                <div className="ml-3">
+                  <h3 className="text-sm font-medium text-yellow-800">
+                    Please verify your email before logging in
+                  </h3>
+                  <div className="mt-2">
+                    <button
+                      onClick={handleResendVerification}
+                      disabled={isResendingVerification}
+                      className="text-sm font-medium text-yellow-800 underline"
+                    >
+                      {isResendingVerification ? (
+                        <span className="flex items-center">
+                          <Loader className="animate-spin h-4 w-4 mr-2" />
+                          Sending...
+                        </span>
+                      ) : (
+                        "Resend verification email"
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
-        
-        <form className="mt-8 space-y-6" onSubmit={handleLogin}>
-          <div className="-space-y-px rounded-md shadow-sm">
+          )}
+
+          <form className="space-y-3 sm:space-y-4" onSubmit={handleLogin}>
             <div>
-              <label htmlFor="email" className="sr-only">
+              <label htmlFor="email" className="text-sm font-medium text-gray-300 block">
                 Email
               </label>
               <input
-                id="email"
-                name="email"
                 type="email"
-                autoComplete="email"
-                required
-                className="relative block w-full rounded-t-md border-0 p-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-                placeholder="Email"
+                className="w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring"
+                placeholder="you@example.com"
+                id="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                required
               />
             </div>
-            
+
             <div>
-              <label htmlFor="password" className="sr-only">
+              <label htmlFor="password" className="text-sm font-medium text-gray-300 block">
                 Password
               </label>
               <input
-                id="password"
-                name="password"
                 type="password"
-                autoComplete="current-password"
-                required
-                className="relative block w-full rounded-b-md border-0 p-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-                placeholder="Password"
+                className="w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring"
+                placeholder="*****"
+                id="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                required
               />
             </div>
-          </div>
 
-          <div>
             <button
               type="submit"
               disabled={isLoggingIn}
-              className="group relative flex w-full justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="w-full py-2 mt-2 bg-red-600 text-white font-semibold rounded-md hover:bg-red-700 transition-colors"
             >
               {isLoggingIn ? (
-                <span className="flex items-center">
+                <span className="flex items-center justify-center">
                   <Loader className="animate-spin h-4 w-4 mr-2" />
                   Logging in...
                 </span>
@@ -117,15 +117,15 @@ const LoginPage = () => {
                 "Log In"
               )}
             </button>
-          </div>
-        </form>
-        
-        <p className="mt-2 text-center text-sm text-gray-600">
-          Don't have an account?{" "}
-          <Link to="/signup" className="font-medium text-indigo-600 hover:text-indigo-500">
-            Sign Up
-          </Link>
-        </p>
+          </form>
+
+          <p className="text-center text-gray-400 text-sm sm:text-base">
+            Don't have an account?{" "}
+            <Link to="/signup" className="text-red-500 hover:underline">
+              Sign Up
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );
