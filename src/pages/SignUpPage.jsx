@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuthStore } from "../store/authUser";
+import { useNavigate } from "react-router-dom";
 
 const SignUpPage = () => {
   const {searchParams} = new URL(document.location);
   const emailValue = searchParams.get("email");
+  const navigate = useNavigate();
 
   const [email, setEmail] = useState(emailValue || "");
   const [username, setUsername] = useState("");
@@ -12,15 +14,22 @@ const SignUpPage = () => {
 
   const { signup } = useAuthStore();
 
-  const handleSignUp = (e) => {
+  const handleSignUp = async (e) => {
     e.preventDefault();
-    signup({email, username, password});
+    try {
+      await signup({ email, username, password });
+      // ✅ Redirect after successful signup
+      navigate("/login");
+    } catch (error) {
+      // error handling already done inside store with toast
+    }
   };
+  
 
   return (
     <div className="min-h-screen w-full hero-bg">
       <header className="max-w-6xl mx-auto flex items-center justify-between p-4">
-        <Link to={"/login"}>
+        <Link to={"/"}>
           <img src="/ms.svg" alt="logo" className="w-36 sm:w-52" />
         </Link>
       </header>

@@ -17,11 +17,11 @@ export const useAuthStore = create((set, get) => ({
     signup: async (credentials) => {
         set({isSigningUp: true});
         try {
-            const response = await axios.post("/api/auth/signup", credentials);
+            await axios.post("/api/auth/signup", credentials);
             set({
-                user: response.data.user, 
+                // user: response.data.user, 
                 isSigningUp: false,
-                isAuthenticated: true,
+                isAuthenticated: false,
                 isLoading: false
             });
             // Change success message to indicate email verification
