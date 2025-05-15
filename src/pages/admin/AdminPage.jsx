@@ -1,5 +1,15 @@
 import { useState, useEffect } from "react";
-import { Plus, Trash2, Film, Tv, X, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Film,
+  Tv,
+  X,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+  PencilIcon,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +41,15 @@ const AdminPage = () => {
   const [activeTab, setActiveTab] = useState("movies");
   const [formErrors, setFormErrors] = useState({});
   const [isUploading, setIsUploading] = useState(false);
-  
+
+  // NEW CODE: Add states for edit functionality
+  const [isEditingMovie, setIsEditingMovie] = useState(false);
+  const [isEditingTvShow, setIsEditingTvShow] = useState(false);
+  const [editingMovieId, setEditingMovieId] = useState(null);
+  const [editingTvShowId, setEditingTvShowId] = useState(null);
+  const [currentMovies, setCurrentMovies] = useState([]);
+  const [currentTvShows, setCurrentTvShows] = useState([]);
+
   // Pagination states
   const [currentMoviePage, setCurrentMoviePage] = useState(1);
   const [currentTvPage, setCurrentTvPage] = useState(1);
@@ -39,7 +57,7 @@ const AdminPage = () => {
   const [tvShowsPerPage] = useState(5);
   const [isLoadingMovies, setIsLoadingMovies] = useState(false);
   const [isLoadingTvShows, setIsLoadingTvShows] = useState(false);
-  
+
   // Total pages calculation
   const totalMoviePages = Math.ceil(movies.length / moviesPerPage);
   const totalTvPages = Math.ceil(tvShows.length / tvShowsPerPage);
@@ -90,6 +108,12 @@ const AdminPage = () => {
     fetchTvShows();
   }, []);
 
+  // NEW CODE: Set current movies and TV shows whenever the data changes
+  useEffect(() => {
+    setCurrentMovies(movies);
+    setCurrentTvShows(tvShows);
+  }, [movies, tvShows]);
+
   const fetchMovies = async () => {
     setIsLoadingMovies(true);
     try {
@@ -132,10 +156,12 @@ const AdminPage = () => {
       const trailerUrl = movieForm.trailerFile
         ? await uploadMedia(movieForm.trailerFile, "video")
         : null;
-  
+
       // Filter out empty cast members
-      const filteredCast = movieForm.cast.filter(member => member.name.trim() !== "");
-  
+      const filteredCast = movieForm.cast.filter(
+        (member) => member.name.trim() !== ""
+      );
+
       const response = await fetch("/api/admin/movies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -148,7 +174,7 @@ const AdminPage = () => {
           cast: filteredCast,
         }),
       });
-  
+
       if (response.ok) {
         setIsAddingMovie(false);
         fetchMovies();
@@ -179,6 +205,81 @@ const AdminPage = () => {
     }
   };
 
+  // NEW CODE: Handle editing movie
+  const handleEditMovie = async (e) => {
+    e.preventDefault();
+    setIsUploading(true);
+    try {
+      // Handle media files - only upload new ones if they've been changed
+      let posterUrl = movieForm.posterPath;
+      let backdropUrl = movieForm.backdropPath;
+      let trailerUrl = movieForm.trailer;
+
+      if (movieForm.posterFile) {
+        posterUrl = await uploadMedia(movieForm.posterFile, "image");
+      }
+
+      if (movieForm.backdropFile) {
+        backdropUrl = await uploadMedia(movieForm.backdropFile, "image");
+      }
+
+      if (movieForm.trailerFile) {
+        trailerUrl = await uploadMedia(movieForm.trailerFile, "video");
+      }
+
+      // Filter out empty cast members
+      const filteredCast = movieForm.cast.filter(
+        (member) => member.name.trim() !== ""
+      );
+
+      // Send the update request
+      const response = await fetch(`/api/admin/movies/${editingMovieId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...movieForm,
+          posterPath: posterUrl,
+          backdropPath: backdropUrl,
+          trailer: trailerUrl,
+          genres:
+            typeof movieForm.genres === "string"
+              ? movieForm.genres.split(",").map((g) => g.trim())
+              : movieForm.genres,
+          cast: filteredCast,
+        }),
+      });
+
+      if (response.ok) {
+        setIsEditingMovie(false);
+        setEditingMovieId(null);
+        fetchMovies();
+        // Reset form
+        setMovieForm({
+          title: "",
+          overview: "",
+          posterFile: null,
+          backdropFile: null,
+          trailerFile: null,
+          releaseDate: "",
+          runtime: "",
+          genres: "",
+          cast: [{ name: "", role: "Actor", character: "", profilePath: "" }],
+          isAction: false,
+          isComedy: false,
+          isDrama: false,
+          isHorror: false,
+          rating: "",
+          trailer: "",
+          rentPrice: "0.00",
+        });
+      }
+    } catch (error) {
+      console.error("Error updating movie:", error);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const handleAddTvShow = async (e) => {
     e.preventDefault();
     setIsUploading(true);
@@ -193,7 +294,9 @@ const AdminPage = () => {
         : null;
 
       // Filter out empty cast members
-      const filteredCast = tvShowForm.cast.filter(member => member.name.trim() !== "");
+      const filteredCast = tvShowForm.cast.filter(
+        (member) => member.name.trim() !== ""
+      );
 
       const response = await fetch("/api/admin/tvshows", {
         method: "POST",
@@ -240,6 +343,140 @@ const AdminPage = () => {
     }
   };
 
+  // NEW CODE: Handle editing TV show
+  const handleEditTvShow = async (e) => {
+    e.preventDefault();
+    setIsUploading(true);
+    try {
+      // Handle media files - only upload new ones if they've been changed
+      let posterUrl = tvShowForm.posterPath;
+      let backdropUrl = tvShowForm.backdropPath;
+      let trailerUrl = tvShowForm.trailer;
+
+      if (tvShowForm.posterFile) {
+        posterUrl = await uploadMedia(tvShowForm.posterFile, "image");
+      }
+
+      if (tvShowForm.backdropFile) {
+        backdropUrl = await uploadMedia(tvShowForm.backdropFile, "image");
+      }
+
+      if (tvShowForm.trailerFile) {
+        trailerUrl = await uploadMedia(tvShowForm.trailerFile, "video");
+      }
+
+      // Filter out empty cast members
+      const filteredCast = tvShowForm.cast.filter(
+        (member) => member.name.trim() !== ""
+      );
+
+      // Send the update request
+      const response = await fetch(`/api/admin/tvshows/${editingTvShowId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...tvShowForm,
+          posterPath: posterUrl,
+          backdropPath: backdropUrl,
+          trailer: trailerUrl,
+          genres:
+            typeof tvShowForm.genres === "string"
+              ? tvShowForm.genres.split(",").map((g) => g.trim())
+              : tvShowForm.genres,
+          cast: filteredCast,
+        }),
+      });
+
+      if (response.ok) {
+        setIsEditingTvShow(false);
+        setEditingTvShowId(null);
+        fetchTvShows();
+        // Reset form
+        setTvShowForm({
+          title: "",
+          overview: "",
+          posterFile: null,
+          backdropFile: null,
+          trailerFile: null,
+          firstAirDate: "",
+          lastAirDate: "",
+          numberOfSeasons: "",
+          numberOfEpisodes: "",
+          genres: "",
+          cast: [{ name: "", role: "Actor", character: "", profilePath: "" }],
+          isAction: false,
+          isComedy: false,
+          isDrama: false,
+          isHorror: false,
+          trailer: "",
+          rating: "",
+          rentPrice: "0.00",
+        });
+      }
+    } catch (error) {
+      console.error("Error updating TV show:", error);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // NEW CODE: Initialize edit mode for a movie
+  const initializeMovieEdit = (movieId) => {
+    const movieToEdit = movies.find((movie) => movie.id === movieId);
+    if (!movieToEdit) return;
+
+    // Format genres back to string format for the form
+    const genresString = Array.isArray(movieToEdit.genres)
+      ? movieToEdit.genres.join(", ")
+      : movieToEdit.genres;
+
+    // Initialize cast array if it doesn't exist
+    const castArray =
+      movieToEdit.cast && Array.isArray(movieToEdit.cast)
+        ? movieToEdit.cast
+        : [{ name: "", role: "Actor", character: "", profilePath: "" }];
+
+    setMovieForm({
+      ...movieToEdit,
+      genres: genresString,
+      cast: castArray,
+      posterFile: null,
+      backdropFile: null,
+      trailerFile: null,
+    });
+
+    setEditingMovieId(movieId);
+    setIsEditingMovie(true);
+  };
+
+  // NEW CODE: Initialize edit mode for a TV show
+  const initializeTvShowEdit = (tvShowId) => {
+    const tvShowToEdit = tvShows.find((show) => show.id === tvShowId);
+    if (!tvShowToEdit) return;
+
+    // Format genres back to string format for the form
+    const genresString = Array.isArray(tvShowToEdit.genres)
+      ? tvShowToEdit.genres.join(", ")
+      : tvShowToEdit.genres;
+
+    // Initialize cast array if it doesn't exist
+    const castArray =
+      tvShowToEdit.cast && Array.isArray(tvShowToEdit.cast)
+        ? tvShowToEdit.cast
+        : [{ name: "", role: "Actor", character: "", profilePath: "" }];
+
+    setTvShowForm({
+      ...tvShowToEdit,
+      genres: genresString,
+      cast: castArray,
+      posterFile: null,
+      backdropFile: null,
+      trailerFile: null,
+    });
+
+    setEditingTvShowId(tvShowId);
+    setIsEditingTvShow(true);
+  };
 
   const handleDelete = async (type, id) => {
     try {
@@ -269,11 +506,11 @@ const AdminPage = () => {
     const updatedCast = [...movieForm.cast];
     updatedCast[index] = {
       ...updatedCast[index],
-      [field]: value
+      [field]: value,
     };
     setMovieForm({
       ...movieForm,
-      cast: updatedCast
+      cast: updatedCast,
     });
   };
 
@@ -282,11 +519,11 @@ const AdminPage = () => {
     const updatedCast = [...tvShowForm.cast];
     updatedCast[index] = {
       ...updatedCast[index],
-      [field]: value
+      [field]: value,
     };
     setTvShowForm({
       ...tvShowForm,
-      cast: updatedCast
+      cast: updatedCast,
     });
   };
 
@@ -294,7 +531,10 @@ const AdminPage = () => {
   const addMovieCastMember = () => {
     setMovieForm({
       ...movieForm,
-      cast: [...movieForm.cast, { name: "", role: "Actor", character: "", profilePath: "" }]
+      cast: [
+        ...movieForm.cast,
+        { name: "", role: "Actor", character: "", profilePath: "" },
+      ],
     });
   };
 
@@ -302,7 +542,10 @@ const AdminPage = () => {
   const addTvCastMember = () => {
     setTvShowForm({
       ...tvShowForm,
-      cast: [...tvShowForm.cast, { name: "", role: "Actor", character: "", profilePath: "" }]
+      cast: [
+        ...tvShowForm.cast,
+        { name: "", role: "Actor", character: "", profilePath: "" },
+      ],
     });
   };
 
@@ -312,7 +555,7 @@ const AdminPage = () => {
     updatedCast.splice(index, 1);
     setMovieForm({
       ...movieForm,
-      cast: updatedCast
+      cast: updatedCast,
     });
   };
 
@@ -322,7 +565,7 @@ const AdminPage = () => {
     updatedCast.splice(index, 1);
     setTvShowForm({
       ...tvShowForm,
-      cast: updatedCast
+      cast: updatedCast,
     });
   };
 
@@ -340,18 +583,18 @@ const AdminPage = () => {
   // Get current page items
   const indexOfLastMovie = currentMoviePage * moviesPerPage;
   const indexOfFirstMovie = indexOfLastMovie - moviesPerPage;
-  const currentMovies = movies.slice(indexOfFirstMovie, indexOfLastMovie);
+  const currentMovie = movies.slice(indexOfFirstMovie, indexOfLastMovie);
 
   const indexOfLastTvShow = currentTvPage * tvShowsPerPage;
   const indexOfFirstTvShow = indexOfLastTvShow - tvShowsPerPage;
-  const currentTvShows = tvShows.slice(indexOfFirstTvShow, indexOfLastTvShow);
+  const currentTvShow = tvShows.slice(indexOfFirstTvShow, indexOfLastTvShow);
 
   // Generate page numbers
   const generatePageNumbers = (currentPage, totalPages) => {
     const pageNumbers = [];
     let startPage = Math.max(1, currentPage - 2);
     let endPage = Math.min(totalPages, startPage + 4);
-    
+
     if (endPage - startPage < 4) {
       startPage = Math.max(1, endPage - 4);
     }
@@ -359,56 +602,64 @@ const AdminPage = () => {
     for (let i = startPage; i <= endPage; i++) {
       pageNumbers.push(i);
     }
-    
+
     return pageNumbers;
   };
 
-  const moviePageNumbers = generatePageNumbers(currentMoviePage, totalMoviePages);
+  const moviePageNumbers = generatePageNumbers(
+    currentMoviePage,
+    totalMoviePages
+  );
   const tvPageNumbers = generatePageNumbers(currentTvPage, totalTvPages);
 
   // Pagination component
-  const Pagination = ({ currentPage, totalPages, pageNumbers, onPageChange }) => {
+  const Pagination = ({
+    currentPage,
+    totalPages,
+    pageNumbers,
+    onPageChange,
+  }) => {
     return (
       <div className="flex items-center justify-center mt-4 space-x-2">
-        <Button 
-          variant="outline" 
-          size="sm" 
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => onPageChange(1)}
           disabled={currentPage === 1}
         >
           First
         </Button>
-        <Button 
-          variant="outline" 
-          size="sm" 
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
         >
           <ChevronLeft className="w-4 h-4" />
         </Button>
-        
+
         {pageNumbers.map((number) => (
-          <Button 
+          <Button
             key={number}
-            variant={currentPage === number ? "default" : "outline"} 
+            variant={currentPage === number ? "default" : "outline"}
             size="sm"
             onClick={() => onPageChange(number)}
           >
             {number}
           </Button>
         ))}
-        
-        <Button 
-          variant="outline" 
-          size="sm" 
+
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
         >
           <ChevronRight className="w-4 h-4" />
         </Button>
-        <Button 
-          variant="outline" 
-          size="sm" 
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => onPageChange(totalPages)}
           disabled={currentPage === totalPages}
         >
@@ -421,7 +672,7 @@ const AdminPage = () => {
   // Loading overlay for forms
   const LoadingOverlay = ({ isVisible }) => {
     if (!isVisible) return null;
-    
+
     return (
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
         <div className="bg-white p-6 rounded-lg shadow-lg flex flex-col items-center">
@@ -437,7 +688,7 @@ const AdminPage = () => {
     <div className="container mx-auto p-6">
       {/* Loading Overlay */}
       <LoadingOverlay isVisible={isUploading} />
-      
+
       <Card className="mb-6">
         <CardHeader>
           <CardTitle className="text-2xl font-bold">Admin Dashboard</CardTitle>
@@ -663,25 +914,30 @@ const AdminPage = () => {
                       <div className="space-y-3">
                         <div className="flex justify-between items-center">
                           <Label>Cast Members</Label>
-                          <Button 
-                            type="button" 
-                            size="sm" 
+                          <Button
+                            type="button"
+                            size="sm"
                             onClick={addMovieCastMember}
                             className="flex items-center gap-1"
                           >
                             <Plus className="w-4 h-4" /> Add Cast Member
                           </Button>
                         </div>
-                        
+
                         {movieForm.cast.map((member, index) => (
-                          <div key={index} className="p-3 border rounded-md space-y-3">
+                          <div
+                            key={index}
+                            className="p-3 border rounded-md space-y-3"
+                          >
                             <div className="flex justify-between items-center">
-                              <h4 className="font-medium">Cast Member {index + 1}</h4>
+                              <h4 className="font-medium">
+                                Cast Member {index + 1}
+                              </h4>
                               {movieForm.cast.length > 1 && (
-                                <Button 
-                                  type="button" 
-                                  variant="ghost" 
-                                  size="sm" 
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
                                   onClick={() => removeMovieCastMember(index)}
                                   className="h-8 w-8 p-0"
                                 >
@@ -691,20 +947,36 @@ const AdminPage = () => {
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                               <div className="space-y-2">
-                                <Label htmlFor={`cast-${index}-name`}>Name</Label>
+                                <Label htmlFor={`cast-${index}-name`}>
+                                  Name
+                                </Label>
                                 <Input
                                   id={`cast-${index}-name`}
                                   value={member.name}
-                                  onChange={(e) => handleMovieCastChange(index, 'name', e.target.value)}
+                                  onChange={(e) =>
+                                    handleMovieCastChange(
+                                      index,
+                                      "name",
+                                      e.target.value
+                                    )
+                                  }
                                   required
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label htmlFor={`cast-${index}-role`}>Role</Label>
+                                <Label htmlFor={`cast-${index}-role`}>
+                                  Role
+                                </Label>
                                 <select
                                   id={`cast-${index}-role`}
                                   value={member.role}
-                                  onChange={(e) => handleMovieCastChange(index, 'role', e.target.value)}
+                                  onChange={(e) =>
+                                    handleMovieCastChange(
+                                      index,
+                                      "role",
+                                      e.target.value
+                                    )
+                                  }
                                   className="w-full h-10 px-3 border rounded-md"
                                   required
                                 >
@@ -715,20 +987,36 @@ const AdminPage = () => {
                                 </select>
                               </div>
                               <div className="space-y-2">
-                                <Label htmlFor={`cast-${index}-character`}>Character (for actors)</Label>
+                                <Label htmlFor={`cast-${index}-character`}>
+                                  Character (for actors)
+                                </Label>
                                 <Input
                                   id={`cast-${index}-character`}
                                   value={member.character}
-                                  onChange={(e) => handleMovieCastChange(index, 'character', e.target.value)}
-                                  disabled={member.role !== 'Actor'}
+                                  onChange={(e) =>
+                                    handleMovieCastChange(
+                                      index,
+                                      "character",
+                                      e.target.value
+                                    )
+                                  }
+                                  disabled={member.role !== "Actor"}
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label htmlFor={`cast-${index}-profilePath`}>Profile URL</Label>
+                                <Label htmlFor={`cast-${index}-profilePath`}>
+                                  Profile URL
+                                </Label>
                                 <Input
                                   id={`cast-${index}-profilePath`}
                                   value={member.profilePath}
-                                  onChange={(e) => handleMovieCastChange(index, 'profilePath', e.target.value)}
+                                  onChange={(e) =>
+                                    handleMovieCastChange(
+                                      index,
+                                      "profilePath",
+                                      e.target.value
+                                    )
+                                  }
                                   placeholder="https://example.com/profile.jpg"
                                 />
                               </div>
@@ -781,8 +1069,12 @@ const AdminPage = () => {
                           }
                         />
                       </div>
-                      
-                      <Button type="submit" className="w-full" disabled={isUploading}>
+
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={isUploading}
+                      >
                         {isUploading ? (
                           <>
                             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -790,6 +1082,291 @@ const AdminPage = () => {
                           </>
                         ) : (
                           "Add Movie"
+                        )}
+                      </Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+
+                {/* NEW CODE: Edit Movie Dialog */}
+                <Dialog open={isEditingMovie} onOpenChange={setIsEditingMovie}>
+                  <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Edit Movie</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleEditMovie} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="editTitle">Title</Label>
+                          <Input
+                            id="editTitle"
+                            value={movieForm.title}
+                            onChange={(e) =>
+                              setMovieForm({
+                                ...movieForm,
+                                title: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editReleaseDate">Release Date</Label>
+                          <Input
+                            id="editReleaseDate"
+                            type="date"
+                            value={
+                              movieForm.releaseDate
+                                ? movieForm.releaseDate.substring(0, 10)
+                                : ""
+                            }
+                            onChange={(e) =>
+                              setMovieForm({
+                                ...movieForm,
+                                releaseDate: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editRuntime">Runtime (minutes)</Label>
+                          <Input
+                            id="editRuntime"
+                            type="number"
+                            min="1"
+                            value={movieForm.runtime}
+                            onChange={(e) =>
+                              setMovieForm({
+                                ...movieForm,
+                                runtime: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editRating">Rating</Label>
+                          <Input
+                            id="editRating"
+                            value={movieForm.rating}
+                            onChange={(e) =>
+                              setMovieForm({
+                                ...movieForm,
+                                rating: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editGenres">
+                            Genres (comma-separated)
+                          </Label>
+                          <Input
+                            id="editGenres"
+                            value={movieForm.genres}
+                            onChange={(e) =>
+                              setMovieForm({
+                                ...movieForm,
+                                genres: e.target.value,
+                              })
+                            }
+                            placeholder="Action, Adventure, Sci-Fi"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editRentPrice">Rent Price (₦)</Label>
+                          <Input
+                            id="editRentPrice"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={movieForm.rentPrice}
+                            onChange={(e) =>
+                              setMovieForm({
+                                ...movieForm,
+                                rentPrice: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="editOverview">Overview</Label>
+                        <Textarea
+                          id="editOverview"
+                          rows={4}
+                          value={movieForm.overview}
+                          onChange={(e) =>
+                            setMovieForm({
+                              ...movieForm,
+                              overview: e.target.value,
+                            })
+                          }
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Update Poster Image (optional)</Label>
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            setMovieForm({
+                              ...movieForm,
+                              posterFile: e.target.files[0],
+                            })
+                          }
+                        />
+                        {movieForm.posterPath && !movieForm.posterFile && (
+                          <div className="mt-2 flex items-center gap-2">
+                            <p className="text-sm text-gray-500">
+                              Current poster:
+                            </p>
+                            <img
+                              src={movieForm.posterPath}
+                              alt="Current poster"
+                              className="h-16 w-auto rounded border"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Update Backdrop Image (optional)</Label>
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            setMovieForm({
+                              ...movieForm,
+                              backdropFile: e.target.files[0],
+                            })
+                          }
+                        />
+                        {movieForm.backdropPath && !movieForm.backdropFile && (
+                          <div className="mt-2 flex items-center gap-2">
+                            <p className="text-sm text-gray-500">
+                              Current backdrop:
+                            </p>
+                            <img
+                              src={movieForm.backdropPath}
+                              alt="Current backdrop"
+                              className="h-16 w-auto rounded border"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Cast Members</Label>
+                        {movieForm.cast.map((member, index) => (
+                          <div
+                            key={index}
+                            className="grid grid-cols-3 gap-2 mb-2 p-2 border rounded"
+                          >
+                            <Input
+                              placeholder="Actor name"
+                              value={member.name}
+                              onChange={(e) =>
+                                handleMovieCastChange(
+                                  index,
+                                  "name",
+                                  e.target.value
+                                )
+                              }
+                            />
+                            <Input
+                              placeholder="Character name"
+                              value={member.character}
+                              onChange={(e) =>
+                                handleMovieCastChange(
+                                  index,
+                                  "character",
+                                  e.target.value
+                                )
+                              }
+                            />
+                            <div className="flex items-center">
+                              <select
+                                value={member.role}
+                                onChange={(e) =>
+                                  handleMovieCastChange(
+                                    index,
+                                    "role",
+                                    e.target.value
+                                  )
+                                }
+                                className="w-full h-10 px-3 border rounded-md"
+                              >
+                                <option value="">Select Role</option>
+                                <option value="Actor">Actor</option>
+                                <option value="Director">Director</option>
+                                <option value="Producer">Producer</option>
+                                <option value="Writer">Writer</option>
+                              </select>
+
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="ml-2"
+                                onClick={() => removeMovieCastMember(index)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full"
+                          onClick={addMovieCastMember}
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Cast Member
+                        </Button>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Update Trailer Video (optional)</Label>
+                        <Input
+                          type="file"
+                          accept="video/*"
+                          onChange={(e) =>
+                            setMovieForm({
+                              ...movieForm,
+                              trailerFile: e.target.files[0],
+                            })
+                          }
+                        />
+                        {movieForm.trailer && !movieForm.trailerFile && (
+                          <div className="mt-2">
+                            <p className="text-sm text-gray-500">
+                              Current trailer is set
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={isUploading}
+                      >
+                        {isUploading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Updating...
+                          </>
+                        ) : (
+                          "Update Movie"
                         )}
                       </Button>
                     </form>
@@ -814,29 +1391,43 @@ const AdminPage = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {currentMovies.length === 0 ? (
+                      {currentMovie.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={5} className="text-center py-8">
                             No movies found
                           </TableCell>
                         </TableRow>
                       ) : (
-                        currentMovies.map((movie) => (
+                        currentMovie.map((movie) => (
                           <TableRow key={movie.id}>
                             <TableCell>{movie.title}</TableCell>
                             <TableCell>
                               {new Date(movie.releaseDate).toLocaleDateString()}
                             </TableCell>
                             <TableCell>{movie.rating}</TableCell>
-                            <TableCell>{formatPrice(movie.rentPrice)}</TableCell>
                             <TableCell>
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => handleDelete("movies", movie.id)}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
+                              {formatPrice(movie.rentPrice)}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex gap-2">
+                                {/* NEW CODE: Edit button */}
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => initializeMovieEdit(movie.id)}
+                                >
+                                  <PencilIcon className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
+                                  onClick={() =>
+                                    handleDelete("movies", movie.id)
+                                  }
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
                             </TableCell>
                           </TableRow>
                         ))
@@ -845,7 +1436,7 @@ const AdminPage = () => {
                   </Table>
 
                   {totalMoviePages > 1 && (
-                    <Pagination 
+                    <Pagination
                       currentPage={currentMoviePage}
                       totalPages={totalMoviePages}
                       pageNumbers={moviePageNumbers}
@@ -947,7 +1538,9 @@ const AdminPage = () => {
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="numberOfSeasons">Number of Seasons</Label>
+                          <Label htmlFor="numberOfSeasons">
+                            Number of Seasons
+                          </Label>
                           <Input
                             id="numberOfSeasons"
                             type="number"
@@ -963,7 +1556,9 @@ const AdminPage = () => {
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="numberOfEpisodes">Number of Episodes</Label>
+                          <Label htmlFor="numberOfEpisodes">
+                            Number of Episodes
+                          </Label>
                           <Input
                             id="numberOfEpisodes"
                             type="number"
@@ -991,7 +1586,10 @@ const AdminPage = () => {
                                 ...tvShowForm,
                                 rentPrice: e.target.value,
                               });
-                              setFormErrors({ ...formErrors, tvRentPrice: null });
+                              setFormErrors({
+                                ...formErrors,
+                                tvRentPrice: null,
+                              });
                             }}
                             className={
                               formErrors.tvRentPrice ? "border-red-500" : ""
@@ -1096,25 +1694,30 @@ const AdminPage = () => {
                       <div className="space-y-3">
                         <div className="flex justify-between items-center">
                           <Label>Cast Members</Label>
-                          <Button 
-                            type="button" 
-                            size="sm" 
+                          <Button
+                            type="button"
+                            size="sm"
                             onClick={addTvCastMember}
                             className="flex items-center gap-1"
                           >
                             <Plus className="w-4 h-4" /> Add Cast Member
                           </Button>
                         </div>
-                        
+
                         {tvShowForm.cast.map((member, index) => (
-                          <div key={index} className="p-3 border rounded-md space-y-3">
+                          <div
+                            key={index}
+                            className="p-3 border rounded-md space-y-3"
+                          >
                             <div className="flex justify-between items-center">
-                              <h4 className="font-medium">Cast Member {index + 1}</h4>
+                              <h4 className="font-medium">
+                                Cast Member {index + 1}
+                              </h4>
                               {tvShowForm.cast.length > 1 && (
-                                <Button 
-                                  type="button" 
-                                  variant="ghost" 
-                                  size="sm" 
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
                                   onClick={() => removeTvCastMember(index)}
                                   className="h-8 w-8 p-0"
                                 >
@@ -1124,20 +1727,36 @@ const AdminPage = () => {
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                               <div className="space-y-2">
-                                <Label htmlFor={`tv-cast-${index}-name`}>Name</Label>
+                                <Label htmlFor={`tv-cast-${index}-name`}>
+                                  Name
+                                </Label>
                                 <Input
                                   id={`tv-cast-${index}-name`}
                                   value={member.name}
-                                  onChange={(e) => handleTvCastChange(index, 'name', e.target.value)}
+                                  onChange={(e) =>
+                                    handleTvCastChange(
+                                      index,
+                                      "name",
+                                      e.target.value
+                                    )
+                                  }
                                   required
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label htmlFor={`tv-cast-${index}-role`}>Role</Label>
+                                <Label htmlFor={`tv-cast-${index}-role`}>
+                                  Role
+                                </Label>
                                 <select
                                   id={`tv-cast-${index}-role`}
                                   value={member.role}
-                                  onChange={(e) => handleTvCastChange(index, 'role', e.target.value)}
+                                  onChange={(e) =>
+                                    handleTvCastChange(
+                                      index,
+                                      "role",
+                                      e.target.value
+                                    )
+                                  }
                                   className="w-full h-10 px-3 border rounded-md"
                                   required
                                 >
@@ -1149,20 +1768,36 @@ const AdminPage = () => {
                                 </select>
                               </div>
                               <div className="space-y-2">
-                                <Label htmlFor={`tv-cast-${index}-character`}>Character (for actors)</Label>
+                                <Label htmlFor={`tv-cast-${index}-character`}>
+                                  Character (for actors)
+                                </Label>
                                 <Input
                                   id={`tv-cast-${index}-character`}
                                   value={member.character}
-                                  onChange={(e) => handleTvCastChange(index, 'character', e.target.value)}
-                                  disabled={member.role !== 'Actor'}
+                                  onChange={(e) =>
+                                    handleTvCastChange(
+                                      index,
+                                      "character",
+                                      e.target.value
+                                    )
+                                  }
+                                  disabled={member.role !== "Actor"}
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label htmlFor={`tv-cast-${index}-profilePath`}>Profile URL</Label>
+                                <Label htmlFor={`tv-cast-${index}-profilePath`}>
+                                  Profile URL
+                                </Label>
                                 <Input
                                   id={`tv-cast-${index}-profilePath`}
                                   value={member.profilePath}
-                                  onChange={(e) => handleTvCastChange(index, 'profilePath', e.target.value)}
+                                  onChange={(e) =>
+                                    handleTvCastChange(
+                                      index,
+                                      "profilePath",
+                                      e.target.value
+                                    )
+                                  }
                                   placeholder="https://example.com/profile.jpg"
                                 />
                               </div>
@@ -1215,8 +1850,12 @@ const AdminPage = () => {
                           }
                         />
                       </div>
-                      
-                      <Button type="submit" className="w-full" disabled={isUploading}>
+
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={isUploading}
+                      >
                         {isUploading ? (
                           <>
                             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -1224,6 +1863,337 @@ const AdminPage = () => {
                           </>
                         ) : (
                           "Add TV Show"
+                        )}
+                      </Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+
+                {/* NEW CODE: Edit TV Show Dialog */}
+                <Dialog
+                  open={isEditingTvShow}
+                  onOpenChange={setIsEditingTvShow}
+                >
+                  <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Edit TV Show</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleEditTvShow} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="editTvTitle">Title</Label>
+                          <Input
+                            id="editTvTitle"
+                            value={tvShowForm.title}
+                            onChange={(e) =>
+                              setTvShowForm({
+                                ...tvShowForm,
+                                title: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editFirstAirDate">
+                            First Air Date
+                          </Label>
+                          <Input
+                            id="editFirstAirDate"
+                            type="date"
+                            value={
+                              tvShowForm.firstAirDate
+                                ? tvShowForm.firstAirDate.substring(0, 10)
+                                : ""
+                            }
+                            onChange={(e) =>
+                              setTvShowForm({
+                                ...tvShowForm,
+                                firstAirDate: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editLastAirDate">Last Air Date</Label>
+                          <Input
+                            id="editLastAirDate"
+                            type="date"
+                            value={
+                              tvShowForm.lastAirDate
+                                ? tvShowForm.lastAirDate.substring(0, 10)
+                                : ""
+                            }
+                            onChange={(e) =>
+                              setTvShowForm({
+                                ...tvShowForm,
+                                lastAirDate: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editTvRating">Rating</Label>
+                          <Input
+                            id="editTvRating"
+                            value={tvShowForm.rating}
+                            onChange={(e) =>
+                              setTvShowForm({
+                                ...tvShowForm,
+                                rating: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editTvGenres">
+                            Genres (comma-separated)
+                          </Label>
+                          <Input
+                            id="editTvGenres"
+                            value={tvShowForm.genres}
+                            onChange={(e) =>
+                              setTvShowForm({
+                                ...tvShowForm,
+                                genres: e.target.value,
+                              })
+                            }
+                            placeholder="Drama, Comedy, Sci-Fi"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editNumberOfSeasons">
+                            Number of Seasons
+                          </Label>
+                          <Input
+                            id="editNumberOfSeasons"
+                            type="number"
+                            min="1"
+                            value={tvShowForm.numberOfSeasons}
+                            onChange={(e) =>
+                              setTvShowForm({
+                                ...tvShowForm,
+                                numberOfSeasons: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editNumberOfEpisodes">
+                            Number of Episodes
+                          </Label>
+                          <Input
+                            id="editNumberOfEpisodes"
+                            type="number"
+                            min="1"
+                            value={tvShowForm.numberOfEpisodes}
+                            onChange={(e) =>
+                              setTvShowForm({
+                                ...tvShowForm,
+                                numberOfEpisodes: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="editTvRentPrice">
+                            Rent Price (₦)
+                          </Label>
+                          <Input
+                            id="editTvRentPrice"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={tvShowForm.rentPrice}
+                            onChange={(e) =>
+                              setTvShowForm({
+                                ...tvShowForm,
+                                rentPrice: e.target.value,
+                              })
+                            }
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="editTvOverview">Overview</Label>
+                        <Textarea
+                          id="editTvOverview"
+                          rows={4}
+                          value={tvShowForm.overview}
+                          onChange={(e) =>
+                            setTvShowForm({
+                              ...tvShowForm,
+                              overview: e.target.value,
+                            })
+                          }
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Update Poster Image (optional)</Label>
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            setTvShowForm({
+                              ...tvShowForm,
+                              posterFile: e.target.files[0],
+                            })
+                          }
+                        />
+                        {tvShowForm.posterPath && !tvShowForm.posterFile && (
+                          <div className="mt-2 flex items-center gap-2">
+                            <p className="text-sm text-gray-500">
+                              Current poster:
+                            </p>
+                            <img
+                              src={tvShowForm.posterPath}
+                              alt="Current poster"
+                              className="h-16 w-auto rounded border"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Update Backdrop Image (optional)</Label>
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            setTvShowForm({
+                              ...tvShowForm,
+                              backdropFile: e.target.files[0],
+                            })
+                          }
+                        />
+                        {tvShowForm.backdropPath &&
+                          !tvShowForm.backdropFile && (
+                            <div className="mt-2 flex items-center gap-2">
+                              <p className="text-sm text-gray-500">
+                                Current backdrop:
+                              </p>
+                              <img
+                                src={tvShowForm.backdropPath}
+                                alt="Current backdrop"
+                                className="h-16 w-auto rounded border"
+                              />
+                            </div>
+                          )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Cast Members</Label>
+                        {tvShowForm.cast.map((member, index) => (
+                          <div
+                            key={index}
+                            className="grid grid-cols-3 gap-2 mb-2 p-2 border rounded"
+                          >
+                            <Input
+                              placeholder="Actor name"
+                              value={member.name}
+                              onChange={(e) =>
+                                handleTvCastChange(
+                                  index,
+                                  "name",
+                                  e.target.value
+                                )
+                              }
+                            />
+                            <Input
+                              placeholder="Character name"
+                              value={member.character}
+                              onChange={(e) =>
+                                handleTvCastChange(
+                                  index,
+                                  "character",
+                                  e.target.value
+                                )
+                              }
+                            />
+                            <div className="flex items-center">
+                              <select
+                                value={member.role}
+                                onChange={(e) =>
+                                  handleTvCastChange(
+                                    index,
+                                    "role",
+                                    e.target.value
+                                  )
+                                }
+                                className="w-full h-10 px-3 border rounded-md"
+                              >
+                                <option value="">Select Role</option>
+                                <option value="Actor">Actor</option>
+                                <option value="Director">Director</option>
+                                <option value="Producer">Producer</option>
+                                <option value="Writer">Writer</option>
+                              </select>
+
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="ml-2"
+                                onClick={() => removeTvCastMember(index)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full"
+                          onClick={addTvCastMember}
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Cast Member
+                        </Button>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Update Trailer Video (optional)</Label>
+                        <Input
+                          type="file"
+                          accept="video/*"
+                          onChange={(e) =>
+                            setTvShowForm({
+                              ...tvShowForm,
+                              trailerFile: e.target.files[0],
+                            })
+                          }
+                        />
+                        {tvShowForm.trailer && !tvShowForm.trailerFile && (
+                          <div className="mt-2">
+                            <p className="text-sm text-gray-500">
+                              Current trailer is set
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={isUploading}
+                      >
+                        {isUploading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Updating...
+                          </>
+                        ) : (
+                          "Update TV Show"
                         )}
                       </Button>
                     </form>
@@ -1249,14 +2219,14 @@ const AdminPage = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {currentTvShows.length === 0 ? (
+                      {currentTvShow.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={6} className="text-center py-8">
                             No TV shows found
                           </TableCell>
                         </TableRow>
                       ) : (
-                        currentTvShows.map((show) => (
+                        currentTvShow.map((show) => (
                           <TableRow key={show.id}>
                             <TableCell>{show.title}</TableCell>
                             <TableCell>
@@ -1266,13 +2236,25 @@ const AdminPage = () => {
                             <TableCell>{show.rating}</TableCell>
                             <TableCell>{formatPrice(show.rentPrice)}</TableCell>
                             <TableCell>
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => handleDelete("tvshows", show.id)}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
+                              <div className="flex gap-2">
+                                {/* NEW CODE: Edit button */}
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => initializeTvShowEdit(show.id)}
+                                >
+                                  <PencilIcon className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
+                                  onClick={() =>
+                                    handleDelete("tvshows", show.id)
+                                  }
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
                             </TableCell>
                           </TableRow>
                         ))
@@ -1281,7 +2263,7 @@ const AdminPage = () => {
                   </Table>
 
                   {totalTvPages > 1 && (
-                    <Pagination 
+                    <Pagination
                       currentPage={currentTvPage}
                       totalPages={totalTvPages}
                       pageNumbers={tvPageNumbers}
@@ -1299,7 +2281,6 @@ const AdminPage = () => {
 };
 
 export default AdminPage;
-
 
 // import React, { useState, useEffect } from "react";
 // import { Plus, Trash2, Film, Tv, X } from "lucide-react";
@@ -1415,10 +2396,10 @@ export default AdminPage;
 //       const trailerUrl = movieForm.trailerFile
 //         ? await uploadMedia(movieForm.trailerFile, "video")
 //         : null;
-  
+
 //       // Filter out empty cast members
 //       const filteredCast = movieForm.cast.filter(member => member.name.trim() !== "");
-  
+
 //       const response = await fetch("/api/admin/movies", {
 //         method: "POST",
 //         headers: { "Content-Type": "application/json" },
@@ -1431,7 +2412,7 @@ export default AdminPage;
 //           cast: filteredCast,
 //         }),
 //       });
-  
+
 //       if (response.ok) {
 //         setIsAddingMovie(false);
 //         fetchMovies();
@@ -1830,25 +2811,25 @@ export default AdminPage;
 //                       <div className="space-y-3">
 //                         <div className="flex justify-between items-center">
 //                           <Label>Cast Members</Label>
-//                           <Button 
-//                             type="button" 
-//                             size="sm" 
+//                           <Button
+//                             type="button"
+//                             size="sm"
 //                             onClick={addMovieCastMember}
 //                             className="flex items-center gap-1"
 //                           >
 //                             <Plus className="w-4 h-4" /> Add Cast Member
 //                           </Button>
 //                         </div>
-                        
+
 //                         {movieForm.cast.map((member, index) => (
 //                           <div key={index} className="p-3 border rounded-md space-y-3">
 //                             <div className="flex justify-between items-center">
 //                               <h4 className="font-medium">Cast Member {index + 1}</h4>
 //                               {movieForm.cast.length > 1 && (
-//                                 <Button 
-//                                   type="button" 
-//                                   variant="ghost" 
-//                                   size="sm" 
+//                                 <Button
+//                                   type="button"
+//                                   variant="ghost"
+//                                   size="sm"
 //                                   onClick={() => removeMovieCastMember(index)}
 //                                   className="h-8 w-8 p-0"
 //                                 >
@@ -1948,7 +2929,7 @@ export default AdminPage;
 //                           }
 //                         />
 //                       </div>
-                      
+
 //                       <Button type="submit" className="w-full">
 //                         Add Movie
 //                       </Button>
@@ -2240,9 +3221,9 @@ export default AdminPage;
 // <div className="space-y-3">
 // <div className="flex justify-between items-center">
 // <Label>Cast Members</Label>
-// <Button 
-// type="button" 
-// size="sm" 
+// <Button
+// type="button"
+// size="sm"
 // onClick={addTvCastMember}
 // className="flex items-center gap-1"
 // >
@@ -2255,10 +3236,10 @@ export default AdminPage;
 // <div className="flex justify-between items-center">
 //   <h4 className="font-medium">Cast Member {index + 1}</h4>
 //   {tvShowForm.cast.length > 1 && (
-//     <Button 
-//       type="button" 
-//       variant="ghost" 
-//       size="sm" 
+//     <Button
+//       type="button"
+//       variant="ghost"
+//       size="sm"
 //       onClick={() => removeTvCastMember(index)}
 //       className="h-8 w-8 p-0"
 //     >
