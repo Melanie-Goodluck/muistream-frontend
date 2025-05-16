@@ -79,6 +79,7 @@ function App() {
         <Route path="/admin-panel" element={<AdminRoute><AdminPanel/></AdminRoute>} />
         <Route path="/admin-manage" element={<AdminRoute><AdminManagement/></AdminRoute>} />
         <Route path="/rental-details" element={<AdminRoute><RentalDetails/></AdminRoute>} />
+        <Route path="/verify-email/:token" element={<EmailVerificationPage />} />
       </Routes>
 
       <Toaster />
