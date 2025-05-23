@@ -32,6 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { uploadMedia } from "../../utils/cloudinary";
+import toast from "react-hot-toast";
 
 const AdminPage = () => {
   const [movies, setMovies] = useState([]);
@@ -412,6 +413,7 @@ const AdminPage = () => {
           rating: "",
           rentPrice: "0.00",
         });
+        toast.success("TV show updated successfully!");
       }
     } catch (error) {
       console.error("Error updating TV show:", error);
