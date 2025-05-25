@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuthStore } from "../store/authUser";
 import { useNavigate } from "react-router-dom";
 import { Loader } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 
 const SignUpPage = () => {
   const { searchParams } = new URL(document.location);
@@ -12,6 +13,7 @@ const SignUpPage = () => {
   const [email, setEmail] = useState(emailValue || "");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const { signup, isSigningUp } = useAuthStore();
 
@@ -84,15 +86,26 @@ const SignUpPage = () => {
               >
                 Password
               </label>
-              <input
-                type="password"
-                className="w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring"
-                placeholder="*****"
-                id="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"} // ✅ Toggle input type
+                  className="w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring pr-10"
+                  placeholder="*****"
+                  id="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <span
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </span>
+              </div>
+              <p className="text-xs text-gray-400 mt-1">
+                Password should be at least 6 characters long.
+              </p>
             </div>
             <button
               type="submit"
