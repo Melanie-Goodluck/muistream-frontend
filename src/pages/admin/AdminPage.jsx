@@ -273,6 +273,7 @@ const AdminPage = () => {
           trailer: "",
           rentPrice: "0.00",
         });
+        toast.success("Movie updated successfully!");
       }
     } catch (error) {
       console.error("Error updating movie:", error);
