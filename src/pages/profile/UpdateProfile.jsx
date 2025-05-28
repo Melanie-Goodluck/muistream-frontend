@@ -555,7 +555,7 @@ const UpdateProfile = () => {
                   {user.createdAt ? formatDate(user.createdAt) : "Unknown"}
                 </p>
               </div>
-              {user?.isAdmin && (
+              {(user?.isVip || user?.isAdmin) && (
                 <div className="mt-4">
                   <Button onClick={() => navigate("/admin-panel")}>
                     Go to Admin Panel
