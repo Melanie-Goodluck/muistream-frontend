@@ -1,6 +1,6 @@
 # MuiStream · Movie rental and discovery
 
-[Open MuiStream](https://movie-stream-frontend.vercel.app) · [Explore the pages](src/pages) · [View the state stores](src/store)
+[Backend repository](https://github.com/Melanie-Goodluck/muistream-backend) · [Open MuiStream](https://movie-stream-frontend.vercel.app) · [Explore the pages](src/pages) · [View the state stores](src/store)
 
 MuiStream helps viewers find movies and TV shows, revisit past searches and manage movie rentals. The React app brings the catalogue, account settings and payment screens together, with a separate interface for administrators.
 
